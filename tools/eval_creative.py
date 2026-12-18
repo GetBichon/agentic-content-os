@@ -37,7 +37,7 @@ DEFAULT_HOOK_LAB_PATH = REPO_ROOT / "HOOK_LAB.md"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import feedback
-from content_core import classify_hook_family, extract_opener_stem
+from content_core import classify_hook_family, extract_opener_stem, rank_hooks, score_hook
 from lint_copy import (  # noqa: E402
     find_invisible_chars,
     find_simplified,
@@ -155,6 +155,7 @@ class EvalResult:
     opener_stem: str | None = None
     scenario: str | None = None
     scenario_fit: bool | None = None
+    hook_score: dict[str, Any] | None = None
 
 
 def load_recent_openers_from_hook_lab(
@@ -621,23 +622,35 @@ def evaluate_candidate(
             warnings.append(f"IG_SEO_KEYWORDS_MISSING: missing {', '.join(seo['missing'])}")
 
     # ── Empirical 5-Dimension Scoring (0-100) ──
-    # 1. scroll_stop_bite (0-25)
-    bite = 8.0
-    if first_line:
-        if len(first_line) <= 95:
-            bite += 4.0
-        else:
+    # 1. scroll_stop_bite (0-25) — backed by bilingual 5-check hook panel
+    hook_panel = score_hook(first_line, platform=c.platform) if first_line else None
+    bite = 0.0
+    if hook_panel is not None:
+        bite = round(hook_panel["score"] * 0.21, 1)
+        if len(first_line) > 95:
             bite -= 3.0
             warnings.append(f"LONG_LINE1: opening line is {len(first_line)} chars")
-        if any(m.lower() in lower_first for m in score_cfg.get("hardHookMarkers", [])):
-            bite += 7.0
-        else:
-            suggestions.append("Strengthen Line 1 using a context-matched hook family (news-drop, contrarian truth, proof-first, pain question, or imperative stop).")
-        if CONCRETE_ANCHOR_RE.search(root[:200]):
-            bite += 6.0
+        if CONCRETE_ANCHOR_RE.search(root[:200]) or hook_panel["checks"]["SPECIFICITY"]["score"] >= 75.0:
+            bite += 4.0
         else:
             warnings.append("WEAK_CONCRETE_ANCHOR: opening lacks a specific number, artifact, or proof anchor")
             suggestions.append("Add a concrete number, metric, or specific artifact in the first 2 lines.")
+        if hook_panel["flags"]:
+            bite -= 6.0
+            for flag_msg in hook_panel["flags"]:
+                warnings.append(f"HOOK_DEALBREAKER: {flag_msg}")
+            suggestions.append("Remove hook dealbreakers (greetings, video preambles, 'stop scrolling', hashtags, emojis).")
+        if hook_panel["verdict"] == "WEAK":
+            weak_k = hook_panel["weakest"]
+            weak_info = hook_panel["checks"][weak_k]
+            warnings.append(
+                f"WEAK_HOOK_PANEL: hookscore={hook_panel['score']}/100 ({hook_panel['verdict']}, weakest={weak_k}={weak_info['score']})"
+            )
+            suggestions.append(f"Fix weakest hook property ({weak_k}): {weak_info['detail']}.")
+        elif hook_panel["verdict"] == "OK":
+            weak_k = hook_panel["weakest"]
+            weak_info = hook_panel["checks"][weak_k]
+            suggestions.append(f"Strengthen Line 1 ({weak_k}={weak_info['score']}): {weak_info['detail']}.")
     if self_centric_hit:
         bite -= 14.0
     if dilution_hits:
@@ -846,6 +859,7 @@ def evaluate_candidate(
         opener_stem=opener_stem,
         scenario=norm_scenario,
         scenario_fit=scenario_fit,
+        hook_score=hook_panel,
     )
 
 
@@ -1020,6 +1034,12 @@ def cmd_check(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
             print(f"\n=== {r.candidate_id} [{r.platform} · {r.account} · {r.hook_family}{stem_tag}{scen_tag}] => {status} · Score {r.total_score}/100 ===")
             print("  (Note: deterministic score checks copy hygiene/structure only -- verify topic breadth & visual craft separately)")
             print("  Subscores: " + " | ".join(f"{k}={v}" for k, v in r.subscores.items()))
+            if r.hook_score:
+                hs = r.hook_score
+                wk = hs["weakest"]
+                print(
+                    f"  Hook Panel: {hs['score']}/100 {hs['verdict']} | weakest={wk} ({hs['checks'][wk]['score']}) -- {hs['checks'][wk]['detail']}"
+                )
             if r.ig_caption_lint:
                 lint = r.ig_caption_lint
                 tail = " ... more" if lint["truncated"] else " (full visible)"
@@ -1548,6 +1568,32 @@ def cmd_beats(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     return 0 if res["passed"] else 1
 
 
+def cmd_hookscore(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+    del cfg
+    if args.hook:
+        lines = [args.hook]
+    else:
+        raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+        lines = [line.strip() for line in raw.splitlines() if line.strip()]
+    if not lines:
+        print("ERROR: no hooks to score", file=sys.stderr)
+        return 2
+    ranked = rank_hooks(lines, platform=args.platform)
+    if args.json:
+        print(json.dumps(ranked[0] if len(ranked) == 1 else ranked, ensure_ascii=False, indent=2))
+    else:
+        print(f"\n=== HOOK RANKING [{args.platform}] ===")
+        for idx, item in enumerate(ranked, start=1):
+            mark = "->" if idx == 1 else "  "
+            wk = item["weakest"]
+            wk_score = item["checks"][wk]["score"]
+            print(f"{mark} {item['score']:5.1f} {item['verdict']:<6} [{item['hookFamily']}] {item['hook']}")
+            print(f"        weakest: {wk} ({wk_score}) -- {item['checks'][wk]['detail']}")
+            for fl in item["flags"]:
+                print(f"        dealbreaker: {fl}")
+    return 0 if ranked[0]["score"] >= 70.0 and not ranked[0]["flags"] else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Agentic Content OS Creative Simulator & Tournament CLI")
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
@@ -1585,6 +1631,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp_beats.add_argument("--beat-max", type=float, default=4.0)
     sp_beats.add_argument("--json", action="store_true")
     sp_beats.set_defaults(func=cmd_beats)
+
+    sp_hook = sub.add_parser("hookscore", help="Score and rank candidate hooks on 5 properties before drafting")
+    sp_hook.add_argument("file", nargs="?", default="-", help="File with one hook per line, or - for stdin")
+    sp_hook.add_argument("--hook", help="Score a single opening hook line")
+    sp_hook.add_argument("--platform", choices=["ig_reel", "threads", "ig_carousel"], default="ig_reel")
+    sp_hook.add_argument("--json", action="store_true")
+    sp_hook.set_defaults(func=cmd_hookscore)
 
     sp_cal = sub.add_parser("calibrate", help="Benchmark offline scorer & optional LLM judge against HIT/FLOP pairs")
     sp_cal.add_argument("--gold", default=str(DEFAULT_GOLD_PATH))

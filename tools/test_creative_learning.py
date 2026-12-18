@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from content_core import classify_hook_family
+from content_core import classify_hook_family, rank_hooks, score_hook
 import creative_learning as creative
 import feedback as fb
 
@@ -65,13 +65,48 @@ class CreativeReplay(unittest.TestCase):
 
     def test_catalog_scoped_and_structured(self):
         self.assertEqual(len(creative.FORMULAS), 26)
+        self.assertEqual(len(creative.HOOK_RULES), 6)
         families = self.cfg["scoring"]["scenarioHookFamilies"]["workflow"]
         self.assertNotIn("imperative_stop", creative.guide(families))
         for family in creative.CATALOG:
             for item in creative.guide([family])[family]:
                 self.assertTrue(all(item.values()))
                 self.assertEqual(classify_hook_family(item["opener"]), family)
+                self.assertEqual(classify_hook_family(item["example"]), family)
+                self.assertEqual(score_hook(item["example"], platform="ig_reel")["verdict"], "STRONG")
                 creative.validate_tags(dict(hook=family, formula=item["formula"]), "threads")
+
+    def test_bilingual_hookscore_separates_strong_hooks_from_slop_and_classifies_natural_forms(self):
+        strong_lines = [
+            ("contrarian_truth", "Nobody tells you that your first 30 reels are supposed to flop."),
+            ("proof_number", "$18,000 is what one missing clause cost me."),
+            ("proof_number", "Proposals used to take me five hours. They take twenty minutes now."),
+            ("proof_number", "漏寫一個合約條款，讓我直接賠掉 18 萬。"),
+            ("contrarian_truth", "「我不想露臉拍片。」好，這套 30 秒不露臉版本一樣能出單。"),
+            ("pain_question", "如果你的 Reels 有觀看卻沒追蹤，接下來 40 秒直接解掉。"),
+        ]
+        for expected_family, line in strong_lines:
+            res = score_hook(line, platform="ig_reel")
+            self.assertEqual(res["hookFamily"], expected_family, line)
+            self.assertEqual(res["verdict"], "STRONG", (line, res))
+            self.assertFalse(res["flags"], line)
+
+        weak_lines = [
+            "Hey guys, today I wanted to talk about content strategy",
+            "今天我們來拆解企業社群營運中最常見的 3 個排程與數據追蹤痛點，幫助團隊提升整體內容管理效率。",
+            "大家好，今天想跟大家分享三個提升社群互動率的小技巧，讓你的貼文表現更好。",
+            "在這支影片裡，我會教你如何做好內容行銷。",
+        ]
+        for line in weak_lines:
+            res = score_hook(line, platform="ig_reel")
+            self.assertEqual(res["verdict"], "WEAK", (line, res))
+
+        slop = score_hook("Stop scrolling if you want to grow on Instagram in 2026 🔥", platform="ig_reel")
+        self.assertGreaterEqual(len(slop["flags"]), 2)
+        self.assertNotEqual(slop["verdict"], "STRONG")
+
+        ranked = rank_hooks([weak_lines[0], strong_lines[3][1], weak_lines[1]], platform="ig_reel")
+        self.assertEqual(ranked[0]["hook"], strong_lines[3][1])
 
     def test_rank_each_layer_separately_and_prevent_cross_treatment_pooling(self):
         for key, alt in (("formula", "time_delta"), ("visual", "split"), ("spoken", "question"),

@@ -70,12 +70,13 @@ Use `config.json` → `feedback.presentation` to compare ways of showing the sam
 | Safety trap | The specific costly mistake and its consequence | Show the prevention steps |
 | Story | A concrete moment when a decision went wrong | Show what changed afterward |
 
-### Mandatory 4-Question Viral Reference Dissection
+### Mandatory 4-Question Viral Reference Dissection & Pre-Draft Hook Gate
 Before writing a single line of adaptation, explicitly answer:
 1. **Imminent Belief / Action Interrupted:** What is the viewer *about to do*, *assuming wrong*, or *actively wasting time/money on* right now?
-2. **Tension Force (Matched to Scenario & Family):** Did you preserve crisp tension—disbelief for launches (`news_shock`), bluntness for myths (`contrarian_truth`), numbers for teardowns (`proof_number`), direct friction for workflows (`pain_question`), or imperative bite ONLY for costly mistakes (`imperative_stop`)—without polite throat-clearing?
-3. **Concrete Credibility Anchor:** What exact real noun, tool name, or number grounds the claim? (`5 free skills`, `$118/mo bill`, `99.1% non-followers`, `2.5M views`.)
-4. **Speed to Open Loop:** How fast does it create tension + curiosity? Target **0–2.5 seconds**, zero throat-clearing, straight into Proof #1.
+2. **Tension Force (Matched to Scenario & Family):** Did you preserve crisp tension—disbelief for launches (`news_shock`), bluntness/permission/objection flip for myths (`contrarian_truth`), real cost/time/receipt math for teardowns (`proof_number`), specific qualifier/verbatim pain for workflows (`pain_question`), or imperative bite ONLY for costly mistakes (`imperative_stop`)—starting at the sentence you'd normally reach at second 6?
+3. **Only-You Concrete Anchor:** What exact real noun, tool name, or number grounds the claim? If another account in your niche could read the exact same hook word-for-word, rewrite it with your own specific receipt (`$18,000 clause`, `47 flops`, `5 hours -> 20 min`).
+4. **Two Separate Hooks (Spoken + On-Screen) & Halfway Payoff:** Write the spoken Line 1 (`<= 2.5s`) and the Frame-1 on-screen card (`<= 6` English words / `<= 10` zh-TW chars, visible at `0:00`) separately, and deliver the promised proof before the halfway mark.
+5. **Pre-Draft 5-Check Hook Score (`feedback.py hookscore` / `eval_creative.py hookscore`):** Score 3+ candidate lines across distinct formulas BEFORE writing the body (`LENGTH`, `SPECIFICITY`, `STAKES`, `FRONTLOAD`, `ADDRESS`, bottleneck-weighted `0.6*mean + 0.4*min`). Never polish a body onto a `< 50 WEAK` or dealbreaker-flagged hook—fix the weakest property first.
 
 ### Hard-Banned Hook Dilutions & Hygiene Rules (Enforced by `tools/eval_creative.py` & `tools/lint_copy.py`)
 1. **Polite Dilution — BANNED:** Never soften a hook into `"Just a quick reminder before you post"` or `"先停一下"`. Polite openers kill tension in `0.3s`.

@@ -409,6 +409,35 @@ class TestAgenticContentOS(unittest.TestCase):
             self.assertEqual(st_killed["experiments"]["exp_001"]["verdict"], "KILLED")
             self.assertEqual(st_killed["arms"]["channels"]["threads_carousel"]["status"], "GRAVEYARD")
 
+    def test_eval_creative_penalizes_corporate_preamble_and_exposes_hookscore_cli(self) -> None:
+        corporate_slop = eval_creative.CreativeCandidate(
+            id="corporate_slop",
+            platform="ig_reel",
+            account="official",
+            format="voiced_reel",
+            voiced=True,
+            duration_sec=35.0,
+            root="大家好，今天我們來拆解企業社群營運中最常見的 3 個排程痛點，幫團隊提升效率。\n留言「KIT」拿清單。",
+        )
+        sharp_hook = eval_creative.CreativeCandidate(
+            id="sharp_hook",
+            platform="ig_reel",
+            account="official",
+            format="voiced_reel",
+            voiced=True,
+            duration_sec=35.0,
+            root="漏寫一個合約條款，讓我直接賠掉 18 萬。\n留言「KIT」拿免費避坑清單。",
+        )
+        r_bad = eval_creative.evaluate_candidate(corporate_slop, self.cfg, scenario="teardown")
+        r_good = eval_creative.evaluate_candidate(sharp_hook, self.cfg, scenario="teardown")
+        self.assertEqual(r_good.hook_family, "proof_number")
+        self.assertTrue(r_good.scenario_fit)
+        self.assertTrue(any("HOOK_DEALBREAKER" in w for w in r_bad.warnings))
+        self.assertTrue(any("WEAK_HOOK_PANEL" in w for w in r_bad.warnings))
+        self.assertGreater(r_good.subscores["scroll_stop_bite"], r_bad.subscores["scroll_stop_bite"] + 10.0)
+        self.assertEqual(eval_creative.main(["hookscore", "--hook", "漏寫一個合約條款，讓我直接賠掉 18 萬。"]), 0)
+        self.assertEqual(eval_creative.main(["hookscore", "--hook", "大家好，今天想跟大家分享三個技巧"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

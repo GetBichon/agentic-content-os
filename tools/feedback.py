@@ -14,6 +14,7 @@ import sqlite3
 import sys
 
 import brand_policy as brand
+import content_core as core
 import creative_learning as creative
 import opuscar
 import presenter
@@ -808,6 +809,10 @@ def main():
     plan_cmd.add_argument("--rank", action="store_true", help="Compare alternatives from a JSON array on stdin")
     catalog = sub.add_parser("formulas", help="Show applicable Traditional Chinese writing patterns")
     catalog.add_argument("--scenario", required=True)
+    hookscore = sub.add_parser("hookscore", help="Score and rank opening hooks on 5 properties before drafting")
+    hookscore.add_argument("input", nargs="?", default="-", help="Hook file (one per line) or - for stdin")
+    hookscore.add_argument("--hook", help="Score a single opening hook line")
+    hookscore.add_argument("--platform", choices=["ig_reel", "threads", "ig_carousel"], default="ig_reel")
     audit = sub.add_parser("audit", help="Compare anonymous reference cohorts from stdin, read only")
     selection = sub.add_parser("pick", help="Read a passing tournament JSON on stdin and freeze raw scores")
     selection.add_argument("--context", nargs=5, required=True, metavar=("TOPIC", "PERSONA", "SCENARIO", "FORMAT", "PRESENTATION"))
@@ -824,12 +829,22 @@ def main():
     args = parser.parse_args()
     if args.command == "breaker":
         result = review_breaker(args.profiles, args.zero_growth_days, args.apply)
+    elif args.command == "hookscore":
+        if args.hook:
+            lines = [args.hook]
+        else:
+            raw = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8")
+            lines = [line.strip() for line in raw.splitlines() if line.strip()]
+        require(bool(lines), "Supply at least one hook via --hook or input file")
+        ranked = core.rank_hooks(lines, platform=args.platform)
+        result = ranked[0] if len(ranked) == 1 else dict(platform=args.platform, ranked=ranked)
     elif args.command == "formulas":
         cfg = config()
         profile_store(cfg, args.profile)
         families = cfg["scoring"]["scenarioHookFamilies"][args.scenario]
         local = read_plan(cfg, load_state(), args.profile)["discoveries"]
-        result = dict(catalog=creative.guide(families),
+        result = dict(rules=list(creative.HOOK_RULES),
+                      catalog=creative.guide(families),
                       localCandidates=[r for r in local if r["scenario"] == args.scenario and r["hook"] in families])
     elif args.command == "audit":
         profile_store(config(), args.profile)
