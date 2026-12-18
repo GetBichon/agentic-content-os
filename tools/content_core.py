@@ -194,6 +194,7 @@ _HOOK_STAKES_ZH_RE = re.compile(
     r"|差別|差距|差在哪|對決|以前|現在|別再|先別|千萬別|不要再|只有|只剩|不到|超過|免費|外包|月付"
     r"|退費|退款|拒買|不想|討厭|崩潰|受夠|撐不住|卡住|卡關|重做|等了|拿去抄|直接解|直接|不怪你"
     r"|不露臉|改了|就要改|失效|放棄|少一半|翻倍|多付|競品|拆出|爆文"
+    r"|居然|竟然|突襲|凌晨|正式開放|免候補|剛上線|剛公開|剛開放|爆紅|破百|破萬|暴增|懷疑人生"
 )
 _HOOK_WEAK_OPENERS_ZH = (
     "大家好", "哈囉", "嗨各位", "嗨大家", "今天想", "今天來", "今天要", "今天我們",
@@ -203,7 +204,10 @@ _HOOK_WEAK_OPENERS_ZH = (
 )
 _HOOK_IMPERATIVE_ZH_RE = re.compile(r"^[「『\"'【\[]*\s*(?:別再|先別|千萬別|不要再|看我|直接|拿去|快改|停|換掉|刪掉)")
 _HOOK_DIRECT_CALLOUT_ZH_RE = re.compile(r"^(?:月薪|收費|接案|粉絲|客單價|預算|做|開|賣|寫).{1,14}[：:]")
-_HOOK_IMPLIED_FIRST_PERSON_ZH_RE = re.compile(r"以前.{1,16}現在|實測|親測|踩坑|踩雷|漏寫|連發|連跑|換掉.{0,10}外包|花了我|拿去抄")
+_HOOK_IMPLIED_FIRST_PERSON_ZH_RE = re.compile(
+    r"以前.{1,16}現在|實測|親測|踩坑|踩雷|漏寫|連發|連跑|換掉.{0,10}外包|花了我|拿去抄"
+    r"|居然|竟然|突襲|凌晨|正式開放|免候補|？！|懷疑人生"
+)
 
 _HOOK_DEALBREAKERS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?i)^\s*(?:stop scrolling|don'?t scroll)|^\s*(?:別再滑了|不要再滑了|先別滑走)"),
@@ -238,7 +242,7 @@ def _check_hook_length(text: str, lang: str, platform: str) -> tuple[float, str]
     if lang == "zh":
         eff = len(_HOOK_PUNCT_RE.sub("", stripped))
         secs = eff / 5.0
-        lo, hi = (8, 38) if is_feed else (8, 28)
+        lo, hi = (8, 45) if is_feed else (8, 28)
         if lo <= eff <= hi:
             score = 100.0
         elif eff < lo:
