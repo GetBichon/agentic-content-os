@@ -650,6 +650,9 @@ def read_plan(cfg, state, profile, options=None):
     report = plan(events, cfg, state, platform, options, now, totals)
     if platform == "instagram":
         report["recentMotion"] = opuscar.recent(ROOT, profile, events)
+        series = opuscar.series_style(cfg, profile)
+        if series:
+            report["seriesMotion"] = series
     return report
 
 
@@ -778,7 +781,8 @@ def pick(profile, context, tournament, judged, fixed_hook, designs, alternate=No
     result = dict(index=winner["index"], action=action, ranking=scores,
                   calibration=weights, test=test, designTest=design_test)
     if platform == "instagram" and fmt == "voiced_reel":
-        names = opuscar.shortlist(selected, report["recentMotion"], styles, avoid)
+        series = opuscar.series_style(cfg, profile)
+        names = opuscar.shortlist(selected, report["recentMotion"], styles, avoid, series=series)
         motion_test = None
         slug = names[0]
         if len(names) > 1:
@@ -788,8 +792,11 @@ def pick(profile, context, tournament, judged, fixed_hook, designs, alternate=No
         if speaker:
             result["presenter"] = presenter.choose(ROOT, cfg, state, profile, speaker, date)
         action["motion"] = slug
-        result["opuscar"] = dict(**opuscar.describe(slug), recent=report["recentMotion"],
-                                 alternatives=[s for s in names if s != slug], test=motion_test)
+        opuscar_meta = dict(**opuscar.describe(slug), recent=report["recentMotion"],
+                            alternatives=[s for s in names if s != slug], test=motion_test)
+        if series and slug == series:
+            opuscar_meta["seriesMode"] = True
+        result["opuscar"] = opuscar_meta
     else:
         require(styles is None and avoid is None, "Use voiced_reel to select Opuscar motion")
     return result

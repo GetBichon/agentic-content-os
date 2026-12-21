@@ -262,6 +262,24 @@ class TestAgenticContentOS(unittest.TestCase):
         self.assertFalse(any("SCENARIO_HOOK_MISMATCH" in w for w in r_safety.warnings))
         self.assertFalse(any("REPEATED_HOOK_FAMILY" in w for w in r_safety.warnings))
 
+    def test_timeline_reel_allows_progression_duration_while_keeping_default_cap(self) -> None:
+        base = dict(
+            id="reel_95s",
+            platform="ig_reel",
+            account="official",
+            format="voiced_reel",
+            duration_sec=95.0,
+            voiced=True,
+            custom_cover=True,
+            root="Real 30-day test: turning off IG auto-DM cost 40 leads from Day 1 to Day 30.\n\nComment FLOW for the checklist.",
+            reply2="Here is your 30-day checklist.",
+        )
+        std = eval_creative.evaluate_candidate(eval_creative.CreativeCandidate(**base, timeline=False), self.cfg)
+        self.assertFalse(std.passed_hard_gates)
+        self.assertTrue(any("IG_REEL_TOO_LONG" in f for f in std.hard_failures))
+        tl = eval_creative.evaluate_candidate(eval_creative.CreativeCandidate(**base, timeline=True), self.cfg)
+        self.assertFalse(any("IG_REEL_TOO_LONG" in f for f in tl.hard_failures))
+
     def test_consecutive_non_imperative_hook_family_triggers_monotony_guard(self) -> None:
         recent_contrarian = [
             "Hard truth: 9 out of 10 posts fail on line 1",

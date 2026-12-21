@@ -115,7 +115,21 @@ def recent(root, profile, events):
     return list(dict.fromkeys(slug for _, slug in sorted(items, reverse=True)))[:4]
 
 
-def shortlist(action, history, styles=None, avoid=None):
+def series_style(cfg, profile):
+    raw = (cfg.get("video") or {}).get("seriesStyle")
+    slug = raw.get(profile) if isinstance(raw, dict) else raw
+    if slug is None:
+        return None
+    require(isinstance(slug, str) and slug in FAMILY, "Unknown Opuscar seriesStyle in config.json")
+    return slug
+
+
+def shortlist(action, history, styles=None, avoid=None, series=None):
+    if series is not None and (styles is None or list(styles) == [series]):
+        require(series in FAMILY, "Unknown Opuscar style")
+        require(all(s in FAMILY for s in avoid or []), "Use known style slugs for adjacent Reels")
+        if series not in (avoid or []):
+            return [series]
     names = styles if styles is not None else ROUTES[action["scenario"]].split()
     require(names and all(s in FAMILY for s in names), "Unknown Opuscar style")
     require(all(s in FAMILY for s in avoid or []), "Use known style slugs for adjacent Reels")
@@ -166,7 +180,7 @@ def similarity(left, right):
     return same
 
 
-def review(folder, profile):
+def review(folder, profile, series=False):
     frames = sample_edges(folder / "out/reel.mp4")
     candidates = []
     for path in folder.parent.glob("*/opuscar.json"):
@@ -178,7 +192,7 @@ def review(folder, profile):
             candidates.append((meta["created"], movie))
     matches = [similarity(frames, sample_edges(movie)) for _, movie in sorted(candidates, reverse=True)[:4]]
     return dict(compared=len(matches), maxMatchingFrames=max(matches, default=0),
-                reviewLayout=any(n >= 4 for n in matches))
+                reviewLayout=any(n >= 4 for n in matches) and not series, seriesMode=bool(series))
 
 
 def reel_digest(path):
@@ -352,13 +366,14 @@ def production(args):
     require(choice["format"] == "voiced_reel" and "motion" in choice and "formula" in choice and
             fb.creative.REEL.keys() <= choice.keys(), "Expected a selected voiced Reel design")
     slug = choice["motion"]
+    series = series_style(cfg, args.profile)
     check_revision()
     require((LIB / "styles" / slug / "STYLE.md").is_file(), "Missing style guide")
     if args.command == "start":
         folder.parent.mkdir(exist_ok=True)
         with (fb.ROOT / "state" / ".opuscar.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            shortlist(choice, fb.read_plan(cfg, state, args.profile)["recentMotion"], [slug])
+            shortlist(choice, fb.read_plan(cfg, state, args.profile)["recentMotion"], [slug], series=series)
             if host is not None:
                 current = presenter.choose(fb.ROOT, cfg, state, args.profile, host["style"], host["date"])
                 require(current == host, "Presenter changed since selection")
@@ -391,7 +406,7 @@ def production(args):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(second), "-i", str(out / "reel.mp4"),
                             "-frames:v", "1", "-abort_on", "empty_output", str(out / (frame + ".png"))], check=True)
         return dict(project=str(folder), output="out/reel.mp4", audioSync=sync, inspectionRequired=True,
-                    composition=review(folder, args.profile))
+                    composition=review(folder, args.profile, series=(slug == series)))
     if args.command == "stills":
         require(all(math.isfinite(t) and t >= 0 for t in args.times), "Expected valid still times")
         command = ["still.mjs", str(folder), "0", *map(str, args.times)]

@@ -293,3 +293,25 @@ class MotionReplay(unittest.TestCase):
         (assets / "v1/host.js").write_text("edited")
         with self.assertRaises(op.presenter.PresenterError):
             self.select_host()
+
+    def test_series_style_locks_recurring_visual_ip(self):
+        self.cfg["video"] = {"seriesStyle": {"ig_main": "briefing-board"}}
+        (fb.ROOT / "config.json").write_text(json.dumps(self.cfg))
+        self.assertEqual(self.plan()["seriesMotion"], "briefing-board")
+        timeline_tags = dict(fixtures.TAGS, formula="what_if", payoff="timeline")
+        for i in range(3):
+            picked = fb.pick("ig_main", self.context, {"survivors": [fixtures.entry()]}, False,
+                             "proof_number", [timeline_tags])
+            self.assertEqual(picked["action"]["motion"], "briefing-board")
+            self.assertEqual(picked["action"]["payoff"], "timeline")
+            self.assertTrue(picked["opuscar"]["seriesMode"])
+            self.reserve(picked, f"series-ep-{i}")
+        # Explicit non-series override still uses normal rotation checks.
+        override = self.choose(["risograph"])
+        self.assertEqual(override["action"]["motion"], "risograph")
+        self.assertNotIn("seriesMode", override["opuscar"])
+        # Unknown seriesStyle fails loudly.
+        self.cfg["video"] = {"seriesStyle": {"ig_main": "not-a-style"}}
+        (fb.ROOT / "config.json").write_text(json.dumps(self.cfg))
+        with self.assertRaises(op.MotionError):
+            self.plan()

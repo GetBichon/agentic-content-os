@@ -106,6 +106,14 @@ CATALOG = {
             "把完整可截圖的範本或步驟直接放上畫面",
             "畫面不給截圖或把關鍵步驟藏進剪接，沒東西能存就沒人收藏",
         ),
+        (
+            "what_if",
+            "實測 {N 天} 推演：把 {具體條件} 從第 1 天跑到第 {N} 天，最後直接差 {具體數字}。",
+            "實測 30 天推演：把 IG 留言私訊全關掉，第 1 天到第 30 天直接少接 40 單。",
+            "DAY 0 → DAY 30",
+            "真實時間軸節點（Day 1 / Day 7 / Day 30）的後台數據與轉折畫面",
+            "憑空編造假劇本不給實測分母；每個時間節點都要有可核實依據",
+        ),
     ],
     "pain_question": [
         (
@@ -239,7 +247,7 @@ REEL = {
     "visual": ("result", "screen", "split", "motion", "scene", "diagram"),
     "spoken": ("question", "claim", "story", "warning", "instruction"),
     "overlay": ("number", "contrast", "label", "question", "outcome"),
-    "payoff": ("early_demo", "late_demo", "early_receipt", "late_receipt", "steps", "live_edit"),
+    "payoff": ("early_demo", "late_demo", "early_receipt", "late_receipt", "steps", "live_edit", "timeline"),
 }
 # Productive combinations name previously unseen structures without retaining captions or handles.
 SHAPE = (("scene", "object", "number", "dialogue", "result"),

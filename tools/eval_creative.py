@@ -123,6 +123,7 @@ class CreativeCandidate:
     dm_keyword: str | None = None
     dm_offers_freebie: bool | None = None
     paid_ad: bool = False
+    timeline: bool = False
     source_path: str | None = None
 
     @property
@@ -305,6 +306,7 @@ def parse_draft_markdown(
     custom_cover_override: bool | None = None,
     paid_ad_override: bool = False,
     format_override: str | None = None,
+    timeline_override: bool = False,
 ) -> list[CreativeCandidate]:
     """Parse one markdown draft (or multi-candidate tournament file)."""
     raw = path.read_text(encoding="utf-8")
@@ -327,6 +329,7 @@ def parse_draft_markdown(
                     custom_cover_override=custom_cover_override,
                     paid_ad_override=paid_ad_override,
                     format_override=format_override,
+                    timeline_override=timeline_override,
                 )
             )
         return candidates
@@ -343,6 +346,7 @@ def parse_draft_markdown(
             custom_cover_override=custom_cover_override,
             paid_ad_override=paid_ad_override,
             format_override=format_override,
+            timeline_override=timeline_override,
         )
     ]
 
@@ -358,6 +362,7 @@ def _parse_single_section(
     custom_cover_override: bool | None = None,
     paid_ad_override: bool = False,
     format_override: str | None = None,
+    timeline_override: bool = False,
 ) -> CreativeCandidate:
     blocks = re.findall(r"```([a-zA-Z0-9_-]*)\n(.*?)\n[ \t]*```", raw, re.S)
 
@@ -474,6 +479,7 @@ def _parse_single_section(
         custom_cover=custom_cover,
         dm_keyword=dm_kw,
         paid_ad=paid_ad,
+        timeline=timeline_override or bool(re.search(r"(?:payoff\s*[:=]\s*timeline|\[timeline\])", raw[:600], re.I)),
         source_path=source_path,
     )
 
@@ -590,7 +596,7 @@ def evaluate_candidate(
         if rcfg.get("requireVoiced", True) and (c.voiced is False or c.format == "silent_reel"):
             hard_failures.append("IG_SILENT_REEL: silent reels underperform voiced explainers")
             suggestions.append("Add clear human/TTS voiceover instead of silent motion clips.")
-        max_dur = float(rcfg.get("maxDurationSec", 65))
+        max_dur = float(rcfg.get("timelineMaxDurationSec", 120) if c.timeline else rcfg.get("maxDurationSec", 65))
         if c.duration_sec is not None and c.duration_sec > max_dur and c.format != "hl08_wireframe":
             hard_failures.append(f"IG_REEL_TOO_LONG: {c.duration_sec:.1f}s > {max_dur:.0f}s cap")
             suggestions.append(f"Tighten Reel runtime under {max_dur:.0f}s.")
@@ -769,7 +775,8 @@ def evaluate_candidate(
         elif c.voiced is True:
             fmt_score += 2.0
         if c.duration_sec is not None:
-            max_dur = float(plat_cfg.get("ig_reel", {}).get("maxDurationSec", 65))
+            rcfg = plat_cfg.get("ig_reel", {})
+            max_dur = float(rcfg.get("timelineMaxDurationSec", 120) if c.timeline else rcfg.get("maxDurationSec", 65))
             if c.duration_sec <= max_dur:
                 fmt_score += 2.0
             elif c.format != "hl08_wireframe":
@@ -997,6 +1004,7 @@ def cmd_check(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
         custom_cover_override=custom_cover,
         paid_ad_override=args.paid_ad,
         format_override=args.format,
+        timeline_override=getattr(args, "timeline", False),
     )
     keywords = [k.strip() for k in (getattr(args, "keywords", "") or "").split(",") if k.strip()] or None
     explicit_recent = [s.strip() for s in (getattr(args, "recent_openers", "") or "").split("|") if s.strip()]
@@ -1200,6 +1208,7 @@ def cmd_tournament(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
                 custom_cover_override=custom_cover,
                 paid_ad_override=args.paid_ad,
                 format_override=args.format,
+                timeline_override=getattr(args, "timeline", False),
             )
         )
 
@@ -1340,6 +1349,7 @@ def cmd_log_outcome(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
         custom_cover_override=custom_cover,
         paid_ad_override=args.paid_ad,
         format_override=args.format,
+        timeline_override=getattr(args, "timeline", False),
     )[0]
 
     reach_val = args.reach if args.reach is not None else args.views
@@ -1539,7 +1549,8 @@ def analyse_reel_beats(
 
 def cmd_beats(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
-    max_cap = float(cfg.get("platforms", {}).get("ig_reel", {}).get("maxDurationSec", 65.0))
+    rcfg = cfg.get("platforms", {}).get("ig_reel", {})
+    max_cap = float(rcfg.get("timelineMaxDurationSec", 120.0) if getattr(args, "timeline", False) else rcfg.get("maxDurationSec", 65.0))
     res = analyse_reel_beats(
         raw,
         lang=args.lang,
@@ -1609,6 +1620,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--custom-cover", action="store_true")
         sp.add_argument("--no-custom-cover", action="store_true")
         sp.add_argument("--paid-ad", action="store_true")
+        sp.add_argument("--timeline", action="store_true", help="Allow Day 0->N timeline progression Reels up to timelineMaxDurationSec (default 120s)")
 
     sp_check = sub.add_parser("check", help="Run hard gates + empirical score on one draft")
     sp_check.add_argument("file")
@@ -1629,6 +1641,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp_beats.add_argument("--target", type=float, default=None)
     sp_beats.add_argument("--hook-max", type=float, default=3.0)
     sp_beats.add_argument("--beat-max", type=float, default=4.0)
+    sp_beats.add_argument("--timeline", action="store_true", help="Use timeline progression cap (default 120s)")
     sp_beats.add_argument("--json", action="store_true")
     sp_beats.set_defaults(func=cmd_beats)
 

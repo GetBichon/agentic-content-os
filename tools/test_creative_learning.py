@@ -64,7 +64,9 @@ class CreativeReplay(unittest.TestCase):
         return fb.pick("ig_main", self.context, dict(survivors=pool), True, fixed, designs)
 
     def test_catalog_scoped_and_structured(self):
-        self.assertEqual(len(creative.FORMULAS), 26)
+        self.assertEqual(len(creative.FORMULAS), 27)
+        self.assertIn("what_if", creative.FORMULAS)
+        self.assertIn("timeline", creative.REEL["payoff"])
         self.assertEqual(len(creative.HOOK_RULES), 6)
         families = self.cfg["scoring"]["scenarioHookFamilies"]["workflow"]
         self.assertNotIn("imperative_stop", creative.guide(families))
