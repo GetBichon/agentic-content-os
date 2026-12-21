@@ -11,9 +11,14 @@ import test_creative_learning as fixtures
 
 
 class MotionReplay(unittest.TestCase):
-    setUp = fixtures.CreativeReplay.setUp
     sample = fixtures.CreativeReplay.sample
     plan = fixtures.CreativeReplay.plan
+
+    def setUp(self):
+        fixtures.CreativeReplay.setUp(self)
+        if "video" in self.cfg:
+            self.cfg.pop("video", None)
+            (fb.ROOT / "config.json").write_text(json.dumps(self.cfg))
 
     def choose(self, styles=None, avoid=None):
         return fb.pick("ig_main", self.context, {"survivors": [fixtures.entry()]}, False,
