@@ -116,3 +116,9 @@ Plug in whatever publishing/analytics MCPs or CLIs your local agent uses (e.g., 
 2. **Context-Matched Hook Diversity (No Single-Hook Mode Collapse):** `eval_creative.py` routes opening hooks by story scenario (`--scenario launch|myth|teardown|workflow|safety_trap|story`), enforces `>= 3` hook families per tournament, and penalizes both repeated opener stems (`REPEATED_OPENER_STEM`) and repeated hook families (`REPEATED_HOOK_FAMILY`—catching `"Stop → Don't → Never"` streaks even when the exact word changes), alongside a blind pairwise LLM judge calibrated against real `HIT vs FLOP` outcomes.
 3. **Explore/Exploit With Circuit Breaker, Small-N & Attribution Guards:** `policy_engine.py` uses Beta posterior + UCB exploration while keeping untested `n=0` arms in Explore, protecting proven arms from premature `ITERATE` fatigue, tripping a 48h heavy-production Circuit Breaker on consecutive zero-engagement streaks, and mutating `HOOK_LAB.md` Section 0 nightly across isolated sessions.
 4. **Breakout Mode & Operational Safety:** Hard allowlists, Zero-PII regex checks, untrusted-input rules, HTTP 200 URL checks, visual PNG/Frame-0 inspection, pre-retry `list_posts` idempotency, and a **Breakout Mode** (`>= 10K` views) that redirects capacity to harvesting warm comments & sequels instead of grinding cold backlog.
+
+## License
+
+The original code, skill, and workflows in Agentic Content OS are licensed under the [MIT License](./LICENSE).
+
+External tools, services, and assets have their own terms. See [Third-party notices](./THIRD_PARTY_NOTICES.md) before redistributing materials, especially Lemo-Opuscar’s skill and style guides.
