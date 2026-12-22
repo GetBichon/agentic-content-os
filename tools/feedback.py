@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from statistics import median
 import sys
 
 import brand_policy as brand
@@ -28,6 +29,8 @@ OWN = ("own", "warm")
 MEASURES = {"responses", "qualified", "negative"}
 OPTIONAL = {"author", "activations", "conversions", "dms", "saves", "shares", "likes"}
 PULL_FIELDS = ("responses", "qualified", "shares", "saves", "dms", "activations", "conversions")
+# A post breaks out at this absolute count, or at a multiple of what the account usually gets.
+BREAKOUT = dict(views=10_000, multiple=5, window=10, minSample=5, floor=500, hours=72)
 
 class FeedbackError(ValueError):
     pass
@@ -448,6 +451,31 @@ def compare(options, events, mature, cfg, state, platform, totals):
     )
 
 
+def breakout_line(views):
+    """Views that count as a breakout after these earlier results, oldest first."""
+    recent = views[-BREAKOUT["window"]:]
+    middle = median(recent) if len(recent) >= BREAKOUT["minSample"] else None
+    line = BREAKOUT["views"]
+    if middle is not None:
+        line = min(line, max(BREAKOUT["floor"], round(middle * BREAKOUT["multiple"])))
+    return dict(threshold=line, median=middle, sample=len(recent))
+
+
+def breakouts(events, now):
+    """Threshold for live posts, plus measured posts still young enough for a second version."""
+    seen, posts = [], []
+    for row in sorted((r for r in events if r["kind"] == "post"), key=lambda r: (timestamp(r["at"]), r["slot"])):
+        m = row.get(48, row.get(24))
+        if m is None:
+            continue
+        line = breakout_line(seen)
+        if m["views"] >= line["threshold"] and now - timestamp(row["at"]) <= dt.timedelta(hours=BREAKOUT["hours"]):
+            posts.append(dict(at=row["at"], slot=row["slot"], topic=row["topic"], views=m["views"],
+                              threshold=line["threshold"], negative=m["negative"]))
+        seen.append(m["views"])
+    return dict(breakout_line(seen), posts=posts)
+
+
 def plan(events, cfg, state, platform, options, now, totals):
     policy = cfg["feedback"]
     early_warn_min = get_breaker_config(state)["earlyWarnMinViews"]
@@ -484,23 +512,28 @@ def plan(events, cfg, state, platform, options, now, totals):
         if 48 in row:
             mature.append(row)
 
-    no_pull_streak, last_no_pull = 0, None
+    no_pull = []
     for row, m in sorted(exposed_posts, key=lambda item: (timestamp(item[0]["at"]), item[0]["slot"])):
         if any(m.get(k) for k in PULL_FIELDS):
-            no_pull_streak, last_no_pull = 0, None
+            no_pull = []
         elif required_pull <= m.keys():
-            no_pull_streak += 1
-            last_no_pull = row
+            no_pull.append(row)
         else:
-            no_pull_streak, last_no_pull = 0, None
-    if no_pull_streak >= 2 and last_no_pull is not None:
+            no_pull = []
+    if len(no_pull) >= 2:
+        last_no_pull = no_pull[-1]
+        # Change the topic first. Blame the format only after it has failed on three topics.
+        same_format = [r for r in no_pull if r["format"] == last_no_pull["format"]]
+        change = "format" if len({r["topic"] for r in same_format}) >= 3 else "topic"
         warnings.append(dict(
             kind="post",
             at=last_no_pull["at"],
             slot=last_no_pull["slot"],
             topic=last_no_pull["topic"],
             scenario=last_no_pull["scenario"],
-            streak=no_pull_streak,
+            format=last_no_pull["format"],
+            streak=len(no_pull),
+            change=change,
             action="switch_topic_strategy",
         ))
 
@@ -509,6 +542,7 @@ def plan(events, cfg, state, platform, options, now, totals):
         cold=cold_budget(events, policy, now, state.get("patrolPauseUntil")) if platform == "threads" else None,
         pending=pending,
         warnings=warnings,
+        breakout=breakouts(events, now),
     )
     groups = defaultdict(list)
     for row in mature:

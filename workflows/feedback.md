@@ -4,7 +4,7 @@ Use one stable, non-personal `key` per active allowlisted profile. Use the same 
 
 ## Decisions
 
-Run `python3 tools/feedback.py plan KEY` per authorized profile. Check pending.due and warnings, verify actual delivery and snapshots, then rerun. Treat `check_topic_pull` (exposed post with likes only and zero measured saves/shares/replies/DMs) as weak topic pull, not just an opener miss; when two consecutive exposed posts have zero measured pull (`switch_topic_strategy`), pivot the next unscheduled slot to a broader topic/scenario and shelve unscheduled drafts in the failing track instead of forcing more posts to finish an experiment grid. Review topicSignals against real buyer needs. Check the local channel rules and active test. For post tournaments with only two eligible families use a third as a negative control that cannot advance. Match pending items to native history before starting. Review complaints before repeating a tactic. Check the graveyard, arm cooldowns, active test, breakout and breaker first. Remove blocked candidates.
+Run `python3 tools/feedback.py plan KEY` per authorized profile. Check pending.due and warnings, verify actual delivery and snapshots, then rerun. Treat `check_topic_pull` (exposed post with likes only and zero measured saves/shares/replies/DMs) as weak topic pull, not just an opener miss; when two consecutive exposed posts have zero measured pull (`switch_topic_strategy`), pivot the next unscheduled slot to a broader topic and shelve unscheduled drafts in the failing track instead of forcing more posts to finish an experiment grid. Follow the warning's `change` field. On `topic`, keep its `format` and the presentation, and change scenario or hook family only where the new topic requires it. On `format`, three topics have already failed in that format, so keep the strongest topic and try another eligible format. Review topicSignals against real buyer needs. Check the local channel rules and active test. For post tournaments with only two eligible families use a third as a negative control that cannot advance. Match pending items to native history before starting. Review complaints before repeating a tactic. Check the graveyard, arm cooldowns, active test, breakout and breaker first. Remove blocked candidates.
 
 Pass two or more feasible choices to `plan KEY --rank` as a JSON array. Start with the current control. Change one field and hold the account, context, time band and other choices steady. This read-only example compares answers to a buyer question.
 
@@ -18,6 +18,24 @@ JSON
 ```
 
 Save test.control, next, vary, basis, mode, predicted outcome and rollback condition. Use `test.next` on the next comparable opportunity. A probe collects evidence. Exploitation favors a supported option. Exploration samples alternatives at the configured share. If the task needs a fixed control for another test, keep it fixed. Record why any suggestion was infeasible. Never publish both variants to the same conversation. Record the control, challenger and success threshold before acting. Rotate comparable slots across days. Check that timing, exposure and the mix of buyers did not change before attributing a difference.
+
+<a id="breakout"></a>
+### Breakouts and second versions
+
+`plan KEY` returns `breakout.threshold`. It is 10,000 views or 5 times the median of the account's last ten measured posts, whichever is lower, and never below 500. With fewer than five measured posts it stays at 10,000. Compare it with current views from the platform for every post under 72 hours old, because a post reaches the ledger only after 24 hours. `breakout.posts` lists measured posts that already qualify.
+
+For a qualifying post, publish a second version within 24 hours of spotting it.
+
+1. Answer useful comments first. Note each "you forgot" and "this is wrong because". Correct factual errors before anything else. If the reaction is mostly complaints, stop and review instead.
+2. Keep the topic and format. Add what readers said was missing, or sharpen the opening. Say it is the second version and what changed. Without useful comments, answer the most likely next question.
+3. Push back an evergreen slot to make room. Approval tiers, daily caps, the breaker, opener variety and link rules still apply. Make at most one second version per original, then return to the normal plan.
+
+### Exceptions to the 21-day topic rule
+
+Only these two may repeat a topic and angle on the same account within 21 days. Mark the row in `intel/HISTORY.md` as `V2` or `retry`, and check `list_posts` as usual.
+
+- **Second version** of a breakout, as above.
+- **One retry** of a post whose 48-hour result has views below the account median, a share rate (shares / views, or shares / reach on Instagram) at or above the account median, at least 80 views, at least three shares and no negative feedback. Wait seven days. Change only the opening and refresh any dated facts. If it fails again, leave the topic for the full 21 days.
 
 ## Record actual work
 

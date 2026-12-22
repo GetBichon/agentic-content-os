@@ -8,7 +8,7 @@ For each active profile run `python3 tools/policy_engine.py status` and `python3
 
 ## 2. Answer existing conversations
 
-Check unanswered comments and DM deliveries first. Keep `own` and `warm` separate. Prioritize unresolved support, purchase questions and useful follow-ups. Check delivery before answering a keyword. Skip spam, closed conversations and acknowledgments that need no answer. For a breakout, apply the priority in AGENTS.md and defer cold patrol while high-intent comments remain.
+Check unanswered comments and DM deliveries first. Keep `own` and `warm` separate. Prioritize unresolved support, purchase questions and useful follow-ups. Check delivery before answering a keyword. Skip spam, closed conversations and acknowledgments that need no answer. For a post at or above its [breakout threshold](feedback.md#breakout), apply the priority in AGENTS.md, hand readers' corrections and missing points to workflow 02, and defer cold patrol while high-intent comments remain.
 
 ## 3. Choose a search and a reply
 

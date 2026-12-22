@@ -416,6 +416,52 @@ class FeedbackReplay(unittest.TestCase):
         story = self.cli("plan", [dict(o, scenario="story") for o in options], "--rank")["test"]
         self.assertEqual(story["mode"], "probe")
 
+    def test_breakout_scales_with_the_account_and_expires(self):
+        def posts(rows, **extra):
+            data = []
+            for days, views in rows:
+                row = dict(POST, at=stamp(days))
+                data += [row, outcome(row, hours=24, views=views, **extra)]
+            self.cli("record", data)
+            return self.cli()["breakout"]
+
+        # Too little history keeps the absolute line.
+        self.assertEqual(self.cli()["breakout"], dict(threshold=10_000, median=None, sample=0, posts=[]))
+        self.assertEqual(posts([(20 - i, 1_000) for i in range(4)])["threshold"], 10_000)
+        # An old outlier neither moves the median nor asks for a late second version.
+        result = posts([(12, 200_000), (11, 1_200), (10, 800)])
+        self.assertEqual((result["threshold"], result["median"], result["posts"]), (5_000, 1_000, []))
+        # Just under the old line, far above this account's usual result. Compared with earlier posts only.
+        result = posts([(2, 9_850)], negative=1)
+        self.assertEqual([(p["views"], p["threshold"], p["negative"]) for p in result["posts"]], [(9_850, 5_000, 1)])
+
+    def test_breakout_line_is_bounded_for_quiet_and_large_accounts(self):
+        for usual, expected in ((20, 500), (6_000, 10_000)):
+            with self.subTest(usual=usual):
+                self.setUp()
+                data = []
+                for i in range(5):
+                    row = dict(POST, at=stamp(20 - i))
+                    data += [row, outcome(row, views=usual)]
+                self.cli("record", data)
+                self.assertEqual(self.cli()["breakout"]["threshold"], expected)
+
+    def test_strategy_switch_changes_topic_before_format(self):
+        def switch(rows):
+            data = []
+            for days, topic, fmt in rows:
+                row = dict(POST, at=stamp(days), topic=topic, format=fmt)
+                data += [row, outcome(row, hours=24, likes=1, shares=0)]
+            self.cli("record", data)
+            found = [w for w in self.cli()["warnings"] if w["action"] == "switch_topic_strategy"]
+            return found[0]["change"], found[0]["format"]
+
+        self.assertEqual(switch([(9, "scheduling", "plain_text"), (8, "scheduling", "text_chain"),
+                                 (7, "automation", "text_chain")]), ("topic", "text_chain"))
+        self.assertEqual(switch([(6, "pricing", "text_chain")]), ("format", "text_chain"))
+        # A new format starts its own count.
+        self.assertEqual(switch([(5, "pricing", "plain_text")]), ("topic", "plain_text"))
+
     def test_hollow_engagement_and_consecutive_zero_pull_trigger_strategy_switch(self):
         reel = dict(POST, format="voiced_reel", presentation="steps")
         first = dict(reel, at=stamp(8))
