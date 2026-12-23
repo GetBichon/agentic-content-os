@@ -25,7 +25,7 @@ Ask the user the **8 questions below** (either in 2 compact rounds of 4 question
 ## Initialization Checklist (Agent Actions After User Replies)
 
 1. Update [`config.json`](./config.json):
-   - Brand name, domain, `northStar`, `allowlistedProfiles`, `autonomy`, `language` (`strictTraditionalChinese: true|false`), `bannedCliches`, `bannedHookDilutions`, `forbiddenUrls`, `platforms`, `llmJudge`.
+   - Brand name, domain, `northStar`, `allowlistedProfiles`, `autonomy`, `language` (`strictTraditionalChinese: true|false`), `bannedCliches`, `bannedHookOpenerDilutions`, `forbiddenUrls`, `platforms`, `llmJudge`.
    - Assign each active profile a stable `key` using lowercase letters and underscores. Configure `feedback` topics, search intents, response styles, formats, presentation options and volume limits. Confirm which reply and conversion metrics can be observed. Keep the same workspace and timezone across scheduled runs.
 2. Populate [`PLAYBOOK.md`](./PLAYBOOK.md) with verified pricing/product truth, personas, voice rules, UTM template, and channel rules.
 3. Populate [`intel/SOURCES.md`](./intel/SOURCES.md) with the user's subreddits, search keywords, changelog path, and reference watchlist.
@@ -35,8 +35,9 @@ Ask the user the **8 questions below** (either in 2 compact rounds of 4 question
    - Leave `tools/fixtures/` unchanged. The tests use this frozen starter copy instead of the brand's settings.
 5. Clear example items from [`state/creative_eval_gold.json`](./state/creative_eval_gold.json) (or seed it with 4–10 of the user's own historical best HITs and worst FLOPs so Real-to-Sim calibration works from Day 1!).
 6. Record Day-0 baseline in [`METRICS.md`](./METRICS.md) and draft the first 3–5 ICE-scored hypotheses in [`HYPOTHESES.md`](./HYPOTHESES.md).
-7. Run verification commands and report results:
+7. Run verification commands and report results. `onboard.py` lists every starter value still in place. Repeat steps 1–6 until it exits 0, and ask the user about each item it wants confirmed:
    ```bash
+   python3 tools/onboard.py
    python3 tools/policy_engine.py validate
    python3 tools/policy_engine.py status
    python3 tools/feedback.py plan KEY
@@ -44,4 +45,5 @@ Ask the user the **8 questions below** (either in 2 compact rounds of 4 question
    python3 tools/eval_creative.py check drafts/examples/sample-threads-draft.md
    python3 -m unittest discover -s tools
    ```
-8. Offer to help schedule the 6 workflows in [`workflows/`](./workflows/) using the user's preferred scheduler (cron, launchd, T3 Code `schedule_task`, etc.).
+8. Register the workspace so it receives shared updates. In the canonical source repository, on an up-to-date `main`, run `python3 tools/sync_core.py register /absolute/path/to/this/brand` and confirm with `python3 tools/sync_core.py installed`. Skip this when the user has no local copy of the source. See [SYNC.md](./SYNC.md).
+9. Offer to help schedule the 6 workflows in [`workflows/`](./workflows/) using the user's preferred scheduler (cron, launchd, T3 Code `schedule_task`, etc.).

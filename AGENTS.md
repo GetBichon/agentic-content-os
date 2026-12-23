@@ -2,6 +2,7 @@
 
 Use this repository as the canonical starter. Shared releases are defined in [SYNC.md](./SYNC.md). Test changes to the common code, skill and workflows here. Keep account policies and live state inside their own workspaces. Make shared edits in the independent source repository.
 
+**Check onboarding first.** Before any research, drafting, publishing or scheduling for a brand, run `python3 tools/onboard.py`. If it does not exit 0, stop and interview the user with [`BOOTSTRAP.md`](./BOOTSTRAP.md). Maintenance of the shared tools in the source repository does not need this check, because the source keeps its placeholder values.
 
 > Read this file before executing any research, copywriting, design, verification, or publishing workflow in this repository. All brand-specific parameters live in [`config.json`](./config.json) and [`PLAYBOOK.md`](./PLAYBOOK.md).
 

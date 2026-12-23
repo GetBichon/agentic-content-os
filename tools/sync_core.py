@@ -38,7 +38,7 @@ SHARED = (
 )
 TEMPLATE = ("SYNC.md", "tools/brand_policy.py", "tools/eval_creative.py", "tools/policy_engine.py",
             "tools/lint_copy.py", "tools/overnight_radar.py", "tools/render_carousel.py",
-            "tools/test_kit.py", "tools/test_feedback.py", "BOOTSTRAP.md", "experiments/TEMPLATE.md",
+            "tools/test_kit.py", "tools/test_feedback.py", "tools/onboard.py", "tools/test_onboard.py", "BOOTSTRAP.md", "experiments/TEMPLATE.md",
             "intel/POST_FORMATS.md", *(f"tools/fixtures/starter/{name}" for name in STARTER_FILES))
 FIXTURES = ("config.json", "GRAVEYARD.md", "HOOK_LAB.md", "PATROL_LAB.md", "state/arms.json",
             "state/patrol_log.jsonl", "state/creative_eval_gold.json", "experiments/*.md",
@@ -150,6 +150,11 @@ def verify(rev, source, targets):
         for name in STARTER_FILES:
             if (kit / name).read_bytes() != (kit / "tools/fixtures/starter" / name).read_bytes():
                 raise ValueError(f"Copy the updated {name} to tools/fixtures/starter")
+        from onboard import MARKERS
+        for name, markers in MARKERS.items():
+            text = git("show", f"{rev}:{name}").decode()
+            if missing := [marker for marker in markers if marker not in text]:
+                raise ValueError(f"Update the {name} markers in tools/onboard.py: {', '.join(missing)}")
         work = [(kit, {})]
         for directory, target in targets.items():
             files = SHARED + (TEMPLATE if target["template"] else ())

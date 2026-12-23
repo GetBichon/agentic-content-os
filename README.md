@@ -71,7 +71,7 @@ Open the folder in **Claude Code**, **Cursor**, **Codex**, **OpenCode**, or **An
 
 > Read `BOOTSTRAP.md` and `AGENTS.md`, then interview me to initialize `config.json`, `PLAYBOOK.md`, `intel/SOURCES.md`, and `state/arms.json` for my product/brand.
 
-Your agent will ask you 8 targeted questions (product truth, North-Star metric, target personas, channels, banned clichés, watched reference accounts, and autonomy tier) and configure the entire repository for you.
+Your agent will ask you 8 targeted questions (product truth, North-Star metric, target personas, channels, banned clichés, watched reference accounts, and autonomy tier) and configure the entire repository for you. Run `python3 tools/onboard.py` at any time to list the starter values that still need replacing. Agents run it before brand work and return to the interview until it passes.
 
 If your agent supports skills, [SKILL.md](./SKILL.md) routes requests to the relevant workflow. Follow the [feedback protocol](./PLAYBOOK.md#7-feedback-protocol) to record confirmed activity and rank alternatives. The starter profiles are placeholders. Plans stay local until an authorized integration runs the workflow.
 
@@ -79,6 +79,7 @@ If your agent supports skills, [SKILL.md](./SKILL.md) routes requests to the rel
 Requires **Python 3.10+** (standard library only for core tools; optional `opencc` if you enable Traditional Chinese script auditing, optional Google Chrome for HTML-to-PNG carousel rendering):
 
 ```bash
+python3 tools/onboard.py  # exits 1 until your brand is configured
 python3 tools/policy_engine.py validate
 python3 tools/policy_engine.py status
 python3 tools/eval_creative.py check drafts/examples/sample-threads-draft.md --scenario teardown
