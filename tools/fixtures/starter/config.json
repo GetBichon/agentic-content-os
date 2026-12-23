@@ -1,0 +1,329 @@
+{
+  "schemaVersion": "1.0.0",
+  "brand": {
+    "name": "YourBrand",
+    "domain": "example.com",
+    "baseUrl": "https://example.com",
+    "monthlyPriceAnchor": "$29/mo",
+    "yearlyPricesToAvoidLeading": [
+      "$290/yr",
+      "$990/yr"
+    ],
+    "forbiddenUrls": [
+      "https://example.com/api",
+      "https://example.com/mcp"
+    ]
+  },
+  "northStar": {
+    "metric": "activated_trials",
+    "label": "Activated Trials",
+    "goalWindowDays": 30,
+    "targetDelta": 10
+  },
+  "allowlistedProfiles": [
+    {
+      "id": "profile_official_threads",
+      "key": "threads_main",
+      "handle": "@yourbrand_official",
+      "platform": "threads",
+      "autonomy": "L1"
+    },
+    {
+      "id": "profile_official_ig",
+      "key": "ig_main",
+      "handle": "@yourbrand_official",
+      "platform": "instagram",
+      "autonomy": "L1"
+    }
+  ],
+  "feedback": {
+    "windowDays": 28,
+    "postWindowDays": 84,
+    "minTrials": 3,
+    "minDays": 2,
+    "minPostViews": 20,
+    "coldReplies": {"start": 5, "min": 2, "max": 10, "step": 2},
+    "topics": ["scheduling", "automation", "pricing", "attribution", "collaboration"],
+    "sources": ["pain", "comparison", "workflow", "release"],
+    "styles": {
+      "question": ["fix", "example", "clarify"],
+      "complaint": ["empathy", "fix", "clarify"],
+      "comparison": ["tradeoff", "example", "clarify"],
+      "tutorial": ["edge_case", "example", "clarify"],
+      "update": ["impact", "edge_case", "clarify"]
+    },
+    "formats": {
+      "threads": ["plain_text", "text_chain", "carousel"],
+      "instagram": ["voiced_reel", "hl08_wireframe"]
+    },
+    "presentation": {
+      "launch": ["before_after", "demo", "steps"],
+      "myth": ["counterexample", "receipt", "before_after"],
+      "teardown": ["receipt", "comparison", "demo"],
+      "workflow": ["steps", "demo", "before_after"],
+      "safety_trap": ["counterexample", "steps", "demo"],
+      "story": ["scene", "before_after", "receipt"]
+    }
+  },
+  "language": {
+    "primary": "en",
+    "strictTraditionalChinese": false,
+    "allowEmojiInCopyBlocks": false,
+    "checkInvisibleChars": true,
+    "checkStructuralAiTells": true,
+    "twAllowedVariants": {
+      "台": "Taiwan standard variant (平台/後台/帳號)",
+      "斗": "Standard measure glyph (漏斗)"
+    },
+    "twAllowedPhrases": [
+      "自家私密",
+      "國家私密",
+      "商家私密"
+    ],
+    "forbiddenRegionalTerms": [
+      "視頻",
+      "视频",
+      "账号",
+      "帐号",
+      "鏈接",
+      "链接",
+      "私信",
+      "運營",
+      "运营",
+      "博主"
+    ],
+    "bannedCliches": [
+      "game-changer",
+      "revolutionary",
+      "unlock the power",
+      "in today's fast-paced world",
+      "delve into",
+      "all-in-one powerhouse",
+      "一站式",
+      "賦能",
+      "全渠道矩陣",
+      "顛覆",
+      "秘密武器",
+      "整理得很清楚",
+      "痛點解決",
+      "乾貨滿滿"
+    ],
+    "bannedHookOpenerDilutions": [
+      "just a quick reminder",
+      "you might want to consider",
+      "before you post, maybe",
+      "先停一下",
+      "建議先",
+      "建議可以先"
+    ],
+    "bannedFarmAndFluffTerms": [
+      "secret hack",
+      "must-watch",
+      "10x faster overnight",
+      "神器",
+      "秘訣",
+      "必看",
+      "超強工具",
+      "快一倍"
+    ]
+  },
+  "scoring": {
+    "openerStemCooldownWindow": 3,
+    "hookFamilyMaxConsecutive": 2,
+    "imperativeStopMaxInWindow": 1,
+    "scenarioHookFamilies": {
+      "launch": [
+        "news_shock",
+        "proof_number",
+        "contrarian_truth"
+      ],
+      "myth": [
+        "contrarian_truth",
+        "proof_number"
+      ],
+      "teardown": [
+        "proof_number",
+        "contrarian_truth"
+      ],
+      "workflow": [
+        "pain_question",
+        "proof_number",
+        "contrarian_truth"
+      ],
+      "safety_trap": [
+        "imperative_stop",
+        "contrarian_truth"
+      ],
+      "story": [
+        "contrarian_truth",
+        "proof_number",
+        "pain_question"
+      ]
+    },
+    "hardHookMarkers": [
+      "just dropped",
+      "just launched",
+      "just shipped",
+      "actually published",
+      "overnight",
+      "hard truth",
+      "why",
+      "killed",
+      "mistake",
+      "wasting",
+      "burned",
+      "tested",
+      "audited",
+      "real numbers",
+      "still doing",
+      "still ",
+      "stop",
+      "don't",
+      "never",
+      "wait",
+      "居然",
+      "竟然",
+      "突襲",
+      "剛剛",
+      "凌晨",
+      "正式開放",
+      "免候補",
+      "實話",
+      "真相",
+      "打臉",
+      "九成",
+      "實測",
+      "拆解",
+      "為什麼",
+      "還在",
+      "先別",
+      "千萬別",
+      "別再",
+      "不要再",
+      "拜託"
+    ],
+    "freebieNouns": [
+      "checklist",
+      "template",
+      "script",
+      "playbook",
+      "blueprint",
+      "prompts",
+      "kit",
+      "guide",
+      "sop",
+      "清單",
+      "腳本",
+      "範本",
+      "教學",
+      "步驟",
+      "避坑",
+      "指令",
+      "套件",
+      "配方"
+    ],
+    "followGateCues": [
+      "follow first",
+      "make sure you follow",
+      "message requests",
+      "先點追蹤",
+      "先追蹤",
+      "陌生訊息"
+    ],
+    "selfCentricOpeners": [
+      "we just launched",
+      "we are excited to announce",
+      "introducing our new",
+      "who shouldn't buy",
+      "正式推出",
+      "我們自己做"
+    ],
+    "pricingBrochureTokens": [
+      "free tier",
+      "starter",
+      "pro plan",
+      "enterprise",
+      "/mo",
+      "/yr",
+      "免費版",
+      "年繳",
+      "方案"
+    ]
+  },
+  "platforms": {
+    "threads": {
+      "maxCharsPerPost": 500,
+      "idealRootMinChars": 80,
+      "idealRootMaxChars": 320,
+      "banUrlInRootAndReply1": true,
+      "readerFirstOfficialRoot": true,
+      "banVideoAnnouncements": true,
+      "preferredFormats": [
+        "carousel",
+        "text_chain"
+      ]
+    },
+    "ig_reel": {
+      "maxDurationSec": 65,
+      "requireVoiced": true,
+      "requireCustomCover": true,
+      "maxDmChars": 640
+    },
+    "ig_carousel": {
+      "allowOrganic": false,
+      "allowPaidAd": true,
+      "slideWidth": 1080,
+      "slideHeight": 1350
+    }
+  },
+  "llmJudge": {
+    "enabled": false,
+    "provider": "command",
+    "commandTemplate": [
+      "gemini-api",
+      "generate",
+      "--stdin",
+      "--stream=false",
+      "--model",
+      "{model}",
+      "--system",
+      "{system}"
+    ],
+    "defaultModel": "gemini-3.8-flash",
+    "swapCheck": true,
+    "calibrationTargetPct": 80.0,
+    "domainContext": "You are a calibrated organic social-media creative evaluator. Predict which of two posts on the SAME platform will earn higher real organic reach, saves/shares, DM triggers, and qualified clicks from cold target users.",
+    "empiricalRules": [
+      "Match the opening hook family to the story scenario (news_shock for launches, contrarian_truth for myths, proof_number for teardowns, pain_question for workflows, imperative_stop ONLY for imminent costly mistakes) and penalize monotonous formulaic openers.",
+      "Prefer concrete, pain-first or contrarian hooks backed by real numbers/artifacts over self-centric product announcements.",
+      "Penalize internal QA/admin micro-tips, >2-prerequisite edge cases, and narrow feature tips that lack clear brand-growth, revenue/cost-saving, time-saving, or urgent buyer-pain stakes.",
+      "Prefer stealable utility/freebies (checklists, scripts, workflows, kits) over generic feature tours or pricing walls.",
+      "On Threads, penalize external URLs in Root/Reply 1 and penalize video product announcements.",
+      "On Instagram organic, penalize silent reels, overly long (>65s) feature tours, and organic static carousels."
+    ]
+  },
+  "overnightRadar": {
+    "lookbackHours": 16,
+    "delaySeconds": 3.0,
+    "minUniqueOutlets": 3,
+    "timezoneOffsetHours": 8,
+    "timezoneLabel": "LOCAL",
+    "feeds": [
+      {
+        "name": "local_industry_launches",
+        "query": "Meta OR AI agent OR Claude OR OpenAI OR Instagram OR Threads launch OR release when:1d",
+        "locale": "hl=en-US&gl=US&ceid=US:en"
+      },
+      {
+        "name": "global_ai_social_drops",
+        "query": "Anthropic OR OpenAI OR Meta OR Threads OR Instagram algorithm OR rollout OR API when:1d",
+        "locale": "hl=en-US&gl=US&ceid=US:en"
+      },
+      {
+        "name": "buyer_pain_and_platform_friction",
+        "query": "(Instagram OR Threads OR AI agent OR social media) (banned OR suspended OR pricing OR reach drop OR rate limit) when:1d",
+        "locale": "hl=en-US&gl=US&ceid=US:en"
+      }
+    ]
+  }
+}

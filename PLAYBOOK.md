@@ -10,7 +10,7 @@
 
 | Feature / Limit | Free | Starter | Pro |
 |---|---|---|---|
-| **Monthly Price** | `$0` | `$19 / mo` *(replace with real pricing)* | `$49 / mo` |
+| **Monthly Price** | `$0` | `$29 / mo` *(replace with real pricing)* | `$49 / mo` |
 | **Trial** | — | `7-day free trial` | `7-day free trial` |
 | **Core Limit 1 (e.g., Connected Accounts)** | `1` | `10` | `Unlimited` |
 | **Core Limit 2 (e.g., Active Automations)** | `1` | `Unlimited` | `Unlimited` |

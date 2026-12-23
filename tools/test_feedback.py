@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+STARTER = ROOT / "tools/fixtures/starter"  # Engine tests never read the brand's own configuration.
 SCAN = dict(kind="scan", topic="scheduling", persona="agency", source="pain")
 REPLY = dict(
     SCAN, kind="reply", target="question", freshness="fresh", style="fix", close="answer", length="short"
@@ -44,9 +45,7 @@ class FeedbackReplay(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name)
         shutil.copytree(ROOT / "tools", self.home / "tools", ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy(ROOT / "config.json", self.home)
-        (self.home / "state").mkdir()
-        shutil.copy(ROOT / "state/arms.json", self.home / "state")
+        shutil.copytree(STARTER, self.home, dirs_exist_ok=True)
 
     def cli(self, cmd="plan", data=None, *flags, profile="threads_main", fail=False):
         proc = subprocess.run(
@@ -143,7 +142,7 @@ class FeedbackReplay(unittest.TestCase):
             self.assertEqual(result["test"]["control"]["hook"], hook)
 
     def test_tournament_uses_previous_results_and_enforces_diversity(self):
-        shutil.copy(ROOT / "drafts/examples/sample-tournament.md", self.home / "variants.md")
+        shutil.copy(STARTER / "drafts/examples/sample-tournament.md", self.home / "variants.md")
         cmd = [
             sys.executable,
             "tools/eval_creative.py",
@@ -274,7 +273,7 @@ class FeedbackReplay(unittest.TestCase):
         self.assertEqual(self.cli()["cold"]["remaining"], 4)
 
     def test_recent_opener_on_the_same_account_blocks_the_final_candidate(self):
-        shutil.copy(ROOT / "drafts/examples/sample-threads-draft.md", self.home / "final.md")
+        shutil.copy(STARTER / "drafts/examples/sample-threads-draft.md", self.home / "final.md")
         line = (self.home / "final.md").read_text().split("```threads-root-1\n")[1].splitlines()[0]
         cmd = [
             sys.executable,

@@ -58,7 +58,13 @@ Clone the repository into your own local workspace:
 ```bash
 git clone https://github.com/GetBichon/agentic-content-os.git my-content-os
 cd my-content-os
+git remote rename origin upstream
+git remote set-url --push upstream DISABLED
 ```
+
+**Keep your brand's copy private.** After setup, `config.json`, `PLAYBOOK.md`, `METRICS.md`, `HOOK_LAB.md` and `state/arms.json` hold your real accounts, pricing and results, and Git tracks them. Push only to a private repository. `.gitignore` covers raw snapshots, feedback databases and common credential files, but not these.
+
+**Supported channels:** Drafting, checks and learning work end to end for organic **Threads** and **Instagram**. An owned Git blog has [its own workflow](./workflows/07-blog.md). The draft checks do not accept LinkedIn, X or TikTok profiles yet.
 
 ### Step 2: Bootstrap With Your Local Agent
 Open the folder in **Claude Code**, **Cursor**, **Codex**, **OpenCode**, or **Antigravity** and send this single prompt:

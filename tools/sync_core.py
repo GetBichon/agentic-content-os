@@ -18,6 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / ".git" / "content-os"
 REGISTRY = PRIVATE / "targets.json"
 JOURNAL = PRIVATE / "pending.json"
+# Frozen copy of the starter, so engine tests never depend on how a brand configured its own files.
+STARTER = ROOT / "tools/fixtures/starter"
+STARTER_FILES = ("config.json", "GRAVEYARD.md", "state/arms.json", "state/creative_eval_gold.json",
+                 "drafts/examples/sample-threads-draft.md", "drafts/examples/sample-tournament.md",
+                 "tools/brand_policy.py")
 # Explicit lists only. Never copy brand config, strategy, assets or state between workspaces.
 SHARED = (
     "tools/blog.py", "tools/blog_search.py", "tools/test_blog.py", "workflows/07-blog.md",
@@ -34,10 +39,10 @@ SHARED = (
 TEMPLATE = ("SYNC.md", "tools/brand_policy.py", "tools/eval_creative.py", "tools/policy_engine.py",
             "tools/lint_copy.py", "tools/overnight_radar.py", "tools/render_carousel.py",
             "tools/test_kit.py", "tools/test_feedback.py", "BOOTSTRAP.md", "experiments/TEMPLATE.md",
-            "intel/POST_FORMATS.md")
+            "intel/POST_FORMATS.md", *(f"tools/fixtures/starter/{name}" for name in STARTER_FILES))
 FIXTURES = ("config.json", "GRAVEYARD.md", "HOOK_LAB.md", "PATROL_LAB.md", "state/arms.json",
             "state/patrol_log.jsonl", "state/creative_eval_gold.json", "experiments/*.md",
-            "drafts/examples/*.md", "snapshots/2026-11-28-convex-prod.json", "tools/*.py")
+            "drafts/examples/*.md", "tools/*.py", "tools/fixtures/starter/**/*")
 
 
 def git(*args):
@@ -98,17 +103,24 @@ def build_changes(source, targets):
     return changes, updated
 
 
+def replay_files(base):
+    for pattern in FIXTURES:
+        yield from (path for path in base.glob(pattern) if not path.is_dir())
+    # Copy a private snapshot only when one of the brand's own tests names it.
+    tests = "".join(path.read_text() for path in base.glob("tools/test_*.py"))
+    yield from (path for path in base.glob("snapshots/*.json") if path.name in tests)
+
+
 def test_tree(base, overlay):
     # Each subprocess sees a separate disposable project, without real feedback DBs.
     with tempfile.TemporaryDirectory(prefix="content-replay-") as tmp:
         stage = Path(tmp)
-        for pattern in FIXTURES:
-            for src in base.glob(pattern):
-                dest = stage / src.relative_to(base)
-                if src.is_symlink() or not src.resolve().is_relative_to(base.resolve()):
-                    raise ValueError("Unsafe fixture path")
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(src, dest)
+        for src in replay_files(base):
+            dest = stage / src.relative_to(base)
+            if src.is_symlink() or not src.resolve().is_relative_to(base.resolve()):
+                raise ValueError("Unsafe fixture path")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
         for name, data in overlay.items():
             atomic(stage / name, data)
         env = {k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TMPDIR") if k in os.environ}
@@ -135,6 +147,9 @@ def verify(rev, source, targets):
         archive = git("archive", "--format=tar", rev, "tools", "config.json", "state/arms.json",
                       "state/creative_eval_gold.json", "drafts/examples", "experiments", "GRAVEYARD.md", "HOOK_LAB.md")
         subprocess.run(["tar", "-xf", "-", "-C", tmp], input=archive, check=True)
+        for name in STARTER_FILES:
+            if (kit / name).read_bytes() != (kit / "tools/fixtures/starter" / name).read_bytes():
+                raise ValueError(f"Copy the updated {name} to tools/fixtures/starter")
         work = [(kit, {})]
         for directory, target in targets.items():
             files = SHARED + (TEMPLATE if target["template"] else ())

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "updatedAt": "2026-01-01",
   "northStar": {
-    "metric": "net_active_paying_users",
+    "metric": "activated_trials",
     "baseline": 10,
     "lastSnapshotDate": "2026-01-01"
   },

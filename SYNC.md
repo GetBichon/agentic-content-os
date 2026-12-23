@@ -19,7 +19,7 @@ python3 tools/sync_core.py sync
 python3 tools/sync_core.py installed
 ```
 
-`status` 比對 `main` 與已安裝檔案。`check` 在各自的臨時目錄執行測試。`sync` 對所有目標先檢查差異，再測試和更新。`installed` 核對上次成功安裝的版本。各品牌測試只複製自己的必要樣本，結束即清除。程式不連線、不發文，也不跨品牌複製設定或成效。
+`status` 比對 `main` 與已安裝檔案。`check` 在各自的臨時目錄執行測試。`sync` 對所有目標先檢查差異，再測試和更新。`installed` 核對上次成功安裝的版本。各品牌測試只複製自己的必要樣本，結束即清除。`snapshots/` 只複製品牌測試中寫明檔名的檔案。`tools/fixtures/starter/` 是空白範本的固定副本，引擎測試只讀這份。修改範本設定時須一併更新，否則 `check` 會拒絕發行。程式不連線、不發文，也不跨品牌複製設定或成效。
 
 這台機器的母版使用本地 `post-commit` 和 `post-merge` Git hooks，在 `main` 提交或合併後執行 `sync`。既有社群任務開始前也會補查。無變更時僅核對版本和雜湊。更新被拒絕時，先用 `installed` 確認上一版完整。拒絕原因未排除前不可覆寫本地修改。寫入途中出錯會復原，若程序中斷，下次啟動時會先復原。需退回已發布版本時，在母版用 `git revert` 建立修正提交並重新驗證。
 
@@ -33,7 +33,7 @@ python3 tools/sync_core.py installed
 
 ## 新增工作區
 
-從乾淨的 Starter Kit 建立新品牌，依 [BOOTSTRAP](./BOOTSTRAP.md) 配置授權與目標。確認 `tools/brand_policy.py` 和本地測試已適配。用 `python3 tools/sync_core.py register /absolute/path/to/brand` 登記。已有同名檔案且內容不同時先審查，不強制覆蓋。`--template` 限純模板副本使用。登記不會建立新排程或授權對外操作。
+從母版最新的 `main` 複製出新品牌，放在私有版本庫，依 [BOOTSTRAP](./BOOTSTRAP.md) 配置授權與目標。帳號 key、主題和受眾可自由命名，目前支援 Threads 和 Instagram。確認 `tools/brand_policy.py` 和本地測試已適配。用 `python3 tools/sync_core.py register /absolute/path/to/brand` 登記。已有同名檔案且內容不同時先審查，不強制覆蓋。`--template` 限純模板副本使用。登記不會建立新排程或授權對外操作。
 
 目標登記、最後成功的雜湊與未完成寫入的復原紀錄只存在母版的 `.git/content-os/`。本機 hooks 和品牌路徑不進版本庫。換機時須重新登記和安裝 hooks。品牌端保留上次成功發行的本地檔案。每台製作機另執行一次 `python3 tools/opuscar.py install` 和 `python3 tools/audio_timing.py install`，本機共用固定版本的外部庫。影片專案與動態紀錄只存在各品牌工作區。
 

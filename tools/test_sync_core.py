@@ -1,5 +1,7 @@
 """Offline tests for the release gate. No real checkout is enrolled."""
+import json
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -95,3 +97,65 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(after[0][0]["slot"], 0)
         self.assertEqual(after[0][0][48], before[0][0][48])
         self.assertEqual(after[0][0][24]["responses"], 1)
+
+    def new_brand(self, name, **changes):
+        """A workspace after BOOTSTRAP, sharing no profile key, topic, persona or price with the starter."""
+        brand = self.root / name
+        shutil.copytree(sync.STARTER, brand)
+        shutil.copytree(sync.ROOT / "tools", brand / "tools", ignore=shutil.ignore_patterns(
+            "__pycache__", "sync_core.py", "test_sync_core.py", "test_blog.py", "test_audio_timing.py"),
+            dirs_exist_ok=True)
+        cfg = json.loads((brand / "config.json").read_text())
+        cfg["brand"].update(name="Clinic", domain="clinic.example", monthlyPriceAnchor="$88/mo")
+        cfg["northStar"]["metric"] = "booked_visits"
+        cfg["allowlistedProfiles"] = [
+            dict(id="p1", key="clinic_threads", handle="@clinic", platform="threads", autonomy="L1"),
+            dict(id="p2", key="clinic_reels", handle="@clinic", platform="instagram", autonomy="L2")]
+        cfg["feedback"].update(topics=["whitening", "implants"], minTrials=4, minDays=3)
+        cfg["feedback"]["coldReplies"].update(start=3, max=6)
+        cfg["language"]["bannedCliches"].append("checklist")
+        cfg.update(changes)
+        (brand / "config.json").write_text(json.dumps(cfg))
+        state = json.loads((brand / "state/arms.json").read_text())
+        personas = state["arms"]["personas"]
+        state["arms"]["personas"] = {"parent": personas["agency"], "retiree": personas["small_brand"]}
+        state["arms"]["channels"].pop("threads_carousel")
+        state["experiments"] = {}
+        (brand / "state/arms.json").write_text(json.dumps(state))
+        (brand / "state/creative_eval_gold.json").write_text('{"items": []}')
+        shutil.rmtree(brand / "drafts")
+        (brand / "tools/brand_policy.py").write_text(
+            (brand / "tools/brand_policy.py").read_text().split("def matches_profile")[0]
+            + "def matches_profile(cfg, profile):\n    return profile.get('handle') == '@clinic'\n")
+        return brand
+
+    def test_unrelated_brand_can_enrol(self):
+        sync.test_tree(self.new_brand("clinic"), {})
+
+    def test_threads_only_brand_can_enrol(self):
+        brand = self.new_brand("threads-only", allowlistedProfiles=[
+            dict(id="p1", key="clinic_threads", handle="@clinic", platform="threads", autonomy="L1")])
+        cfg = json.loads((brand / "config.json").read_text())
+        del cfg["feedback"]["formats"]["instagram"]
+        (brand / "config.json").write_text(json.dumps(cfg))
+        sync.test_tree(brand, {})
+
+    def test_profile_policy_that_rejects_every_account_blocks_enrolment(self):
+        brand = self.new_brand("mismatch")
+        policy = brand / "tools/brand_policy.py"
+        policy.write_text(policy.read_text().replace("@clinic", "@someone_else"))
+        with self.assertRaisesRegex(ValueError, "mismatch replay failed"):
+            sync.test_tree(brand, {})
+
+    def test_replay_copies_only_snapshots_named_by_brand_tests(self):
+        brand = self.root / "snap"
+        (brand / "tools").mkdir(parents=True)
+        (brand / "snapshots").mkdir()
+        for name in ("needed.json", "private.json"):
+            (brand / "snapshots" / name).write_text("{}")
+        (brand / "tools/test_local.py").write_text(
+            "import unittest\nfrom pathlib import Path\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_files(self):\n"
+            "        self.assertEqual([p.name for p in Path('snapshots').iterdir()], ['needed.json'])\n")
+        sync.test_tree(brand, {})

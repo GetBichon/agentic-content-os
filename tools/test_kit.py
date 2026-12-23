@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 KIT_ROOT = Path(__file__).resolve().parent.parent
+STARTER = KIT_ROOT / "tools/fixtures/starter"  # Engine tests never read the brand's own configuration.
 
 import sys
 sys.path.insert(0, str(KIT_ROOT / "tools"))
@@ -22,10 +23,10 @@ import policy_engine  # noqa: E402
 
 class TestAgenticContentOS(unittest.TestCase):
     def setUp(self) -> None:
-        self.cfg = lint_copy.load_config(KIT_ROOT / "config.json")
+        self.cfg = lint_copy.load_config(STARTER / "config.json")
 
     def test_sample_draft_passes_lint_and_eval(self) -> None:
-        sample = KIT_ROOT / "drafts" / "examples" / "sample-threads-draft.md"
+        sample = STARTER / "drafts" / "examples" / "sample-threads-draft.md"
         self.assertTrue(lint_copy.check_file(sample, self.cfg))
         cands = eval_creative.parse_draft_markdown(sample)
         self.assertEqual(len(cands), 1)
@@ -36,7 +37,7 @@ class TestAgenticContentOS(unittest.TestCase):
         self.assertGreaterEqual(res.total_score, 85.0)
 
     def test_tournament_ranks_scenario_matched_winners_and_disqualifies_bad_candidates(self) -> None:
-        tourn = KIT_ROOT / "drafts" / "examples" / "sample-tournament.md"
+        tourn = STARTER / "drafts" / "examples" / "sample-tournament.md"
         cands = eval_creative.parse_draft_markdown(tourn, platform_override="threads", account_override="official")
         self.assertEqual(len(cands), 5)
         results = [eval_creative.evaluate_candidate(c, self.cfg, scenario="teardown") for c in cands]
@@ -56,11 +57,11 @@ class TestAgenticContentOS(unittest.TestCase):
         self.assertGreater(results[1].total_score, results[2].total_score)
 
     def test_starter_gold_calibrates_at_100_percent(self) -> None:
-        rc = eval_creative.main(["calibrate", "--gold", str(KIT_ROOT / "state" / "creative_eval_gold.json")])
+        rc = eval_creative.main(["--config", str(STARTER / "config.json"), "calibrate", "--gold", str(STARTER / "state" / "creative_eval_gold.json")])
         self.assertEqual(rc, 0)
 
     def test_calibrate_detects_single_platform_bucket_drift_even_when_overall_passes(self) -> None:
-        base = json.loads((KIT_ROOT / "state" / "creative_eval_gold.json").read_text(encoding="utf-8"))
+        base = json.loads((STARTER / "state" / "creative_eval_gold.json").read_text(encoding="utf-8"))
         th_hit = next(i for i in base["items"] if i["platform"] == "threads" and i["verdict"] == "HIT")
         th_flop = next(i for i in base["items"] if i["platform"] == "threads" and i["verdict"] == "FLOP")
         ig_hit = next(i for i in base["items"] if i["platform"] != "threads" and i["verdict"] == "HIT")
@@ -75,7 +76,7 @@ class TestAgenticContentOS(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             gold_path = Path(tmp) / "gold.json"
             gold_path.write_text(json.dumps({"items": items}), encoding="utf-8")
-            rc = eval_creative.main(["calibrate", "--gold", str(gold_path)])
+            rc = eval_creative.main(["--config", str(STARTER / "config.json"), "calibrate", "--gold", str(gold_path)])
             self.assertEqual(rc, 1)
 
     def test_policy_engine_small_n_guard_and_graveyard_cooldown(self) -> None:
@@ -85,8 +86,8 @@ class TestAgenticContentOS(unittest.TestCase):
             graveyard_path = tmp_dir / "GRAVEYARD.md"
             history_path = tmp_dir / "policy_history.jsonl"
 
-            shutil.copy(KIT_ROOT / "state" / "arms.json", state_path)
-            shutil.copy(KIT_ROOT / "GRAVEYARD.md", graveyard_path)
+            shutil.copy(STARTER / "state" / "arms.json", state_path)
+            shutil.copy(STARTER / "GRAVEYARD.md", graveyard_path)
 
             # Starved kill attempt (impressions=50 < 300) should downgrade to INCONCLUSIVE
             rc = policy_engine.cmd_grade(
@@ -130,7 +131,7 @@ class TestAgenticContentOS(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             state = root / "arms.json"
-            shutil.copy(policy_engine.DEFAULT_STATE_PATH, state)
+            shutil.copy(STARTER / "state" / "arms.json", state)
             history = root / "history.jsonl"
             args = ["exp_001", "WON", "sample", 400, 1, 0, 0, False, state, root / "graveyard", history]
             for _ in range(2):
@@ -154,8 +155,8 @@ class TestAgenticContentOS(unittest.TestCase):
             graveyard_path = tmp_dir / "GRAVEYARD.md"
             history_path = tmp_dir / "policy_history.jsonl"
 
-            shutil.copy(KIT_ROOT / "state" / "arms.json", state_path)
-            shutil.copy(KIT_ROOT / "GRAVEYARD.md", graveyard_path)
+            shutil.copy(STARTER / "state" / "arms.json", state_path)
+            shutil.copy(STARTER / "GRAVEYARD.md", graveyard_path)
 
             st = json.loads(state_path.read_text(encoding="utf-8"))
             st["arms"]["channels"]["threads_carousel"].update({"status": "PROVEN", "wins": 2, "trials": 2, "consecutiveDeclines": 0})
@@ -191,7 +192,7 @@ class TestAgenticContentOS(unittest.TestCase):
         self.assertIn("脚", lint_copy.find_simplified("脚本測試", allowed_phrases=phrases))
 
     def test_overnight_radar_clusters_multi_outlet_breakout(self) -> None:
-        cfg = overnight_radar.load_radar_config(KIT_ROOT / "config.json")
+        cfg = overnight_radar.load_radar_config(STARTER / "config.json")
         self.assertGreaterEqual(len(cfg.get("feeds", [])), 2)
         sample_items = [
             {"title": "Meta Muse launches in Taiwan - OutletA", "source": "OutletA", "pub_ts": 100, "pub_local": "08:00 LOCAL"},
@@ -335,7 +336,7 @@ class TestAgenticContentOS(unittest.TestCase):
             tmp_dir = Path(tmp)
             state_path = tmp_dir / "arms.json"
             history_path = tmp_dir / "policy_history.jsonl"
-            shutil.copy(KIT_ROOT / "state" / "arms.json", state_path)
+            shutil.copy(STARTER / "state" / "arms.json", state_path)
 
             # A raw count without snapshots may not stop production.
             rc = policy_engine.cmd_breaker(
@@ -387,8 +388,8 @@ class TestAgenticContentOS(unittest.TestCase):
             state_path = tmp_dir / "arms.json"
             graveyard_path = tmp_dir / "GRAVEYARD.md"
             history_path = tmp_dir / "policy_history.jsonl"
-            shutil.copy(KIT_ROOT / "state" / "arms.json", state_path)
-            shutil.copy(KIT_ROOT / "GRAVEYARD.md", graveyard_path)
+            shutil.copy(STARTER / "state" / "arms.json", state_path)
+            shutil.copy(STARTER / "GRAVEYARD.md", graveyard_path)
 
             # 40 views (< earlyWarnMinViews=80) STILL protected even with --zero-engagement
             policy_engine.cmd_grade(
@@ -453,8 +454,8 @@ class TestAgenticContentOS(unittest.TestCase):
         self.assertTrue(any("HOOK_DEALBREAKER" in w for w in r_bad.warnings))
         self.assertTrue(any("WEAK_HOOK_PANEL" in w for w in r_bad.warnings))
         self.assertGreater(r_good.subscores["scroll_stop_bite"], r_bad.subscores["scroll_stop_bite"] + 10.0)
-        self.assertEqual(eval_creative.main(["hookscore", "--hook", "漏寫一個合約條款，讓我直接賠掉 18 萬。"]), 0)
-        self.assertEqual(eval_creative.main(["hookscore", "--hook", "大家好，今天想跟大家分享三個技巧"]), 1)
+        self.assertEqual(eval_creative.main(["--config", str(STARTER / "config.json"), "hookscore", "--hook", "漏寫一個合約條款，讓我直接賠掉 18 萬。"]), 0)
+        self.assertEqual(eval_creative.main(["--config", str(STARTER / "config.json"), "hookscore", "--hook", "大家好，今天想跟大家分享三個技巧"]), 1)
 
 
 if __name__ == "__main__":

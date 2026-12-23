@@ -14,7 +14,7 @@ Ask the user the **8 questions below** (either in 2 compact rounds of 4 question
 1. **Brand & Product Truth:** What is your product/brand name, website URL, core value proposition, and pricing/free-tier boundaries? (Include any claims the agent must NEVER make.)
 2. **North-Star Metric & Conversion Triggers:** What single North-Star metric are we optimizing (e.g., net active paying users, qualified demos, newsletter subscribers), and what user actions/features most strongly correlate with conversion?
 3. **Target Personas (Top 2–4):** Who are your ideal audiences, and what concrete weekly pain or wasted money/time hurts them most?
-4. **Active Channels & Allowlisted Accounts:** Which platforms and account handles/IDs are in scope (e.g., Threads, Instagram, X, LinkedIn, Blog)? Which accounts are strictly **off-limits**? For an owned Git blog configure [workflow 07](workflows/07-blog.md#local-configuration) separately in the brand workspace.
+4. **Active Channels & Allowlisted Accounts:** Which platforms and account handles/IDs are in scope (Threads and Instagram work end to end, and the draft checks do not accept X, LinkedIn or TikTok profiles yet)? Which accounts are strictly **off-limits**? For an owned Git blog configure [workflow 07](workflows/07-blog.md#local-configuration) separately in the brand workspace.
 5. **Autonomy Tier (`L1` vs `L2`):** Do you want to start in **L1 (draft & stage everything for human approval)**, or authorize **L2 autonomous scheduling** on specific accounts once all pre-flight checks pass?
 6. **Language, Voice & Hard Bans:** What language(s) and regional tone should copy use (e.g., Natural English, Taiwan Traditional Chinese with `opencc` strict mode, Japanese)? List any hated AI clichés, buzzwords, or competitor-style phrasing to ban in `config.json`.
 7. **Signal Sources & Watchlist:** Which subreddits, X/Threads keywords, competitor Ad Library terms, and 3–10 reference creator accounts should the agent monitor for hooks and visual formats?
@@ -30,6 +30,9 @@ Ask the user the **8 questions below** (either in 2 compact rounds of 4 question
 2. Populate [`PLAYBOOK.md`](./PLAYBOOK.md) with verified pricing/product truth, personas, voice rules, UTM template, and channel rules.
 3. Populate [`intel/SOURCES.md`](./intel/SOURCES.md) with the user's subreddits, search keywords, changelog path, and reference watchlist.
 4. Customize [`state/arms.json`](./state/arms.json) dimensions (`channels`, `personas`, `conversion_triggers`, `archetypes`, `landing_routes`) and reset baseline metrics to the user's real Day-0 numbers.
+   - Remove `exp_001` from `experiments` and delete `experiments/exp-001-starter-example.md` together with its example row in [`HYPOTHESES.md`](./HYPOTHESES.md). It points at the starter personas, so `validate` fails once they are replaced.
+   - Update [`tools/brand_policy.py`](./tools/brand_policy.py). Map each post format in `CHANNELS` to a key in `arms.channels`, set `TIMEZONE`, and make `matches_profile` accept only this brand's handles.
+   - Leave `tools/fixtures/` unchanged. The tests use this frozen starter copy instead of the brand's settings.
 5. Clear example items from [`state/creative_eval_gold.json`](./state/creative_eval_gold.json) (or seed it with 4–10 of the user's own historical best HITs and worst FLOPs so Real-to-Sim calibration works from Day 1!).
 6. Record Day-0 baseline in [`METRICS.md`](./METRICS.md) and draft the first 3–5 ICE-scored hypotheses in [`HYPOTHESES.md`](./HYPOTHESES.md).
 7. Run verification commands and report results:
@@ -39,5 +42,6 @@ Ask the user the **8 questions below** (either in 2 compact rounds of 4 question
    python3 tools/feedback.py plan KEY
    python3 tools/lint_copy.py drafts/examples/sample-threads-draft.md
    python3 tools/eval_creative.py check drafts/examples/sample-threads-draft.md
+   python3 -m unittest discover -s tools
    ```
 8. Offer to help schedule the 6 workflows in [`workflows/`](./workflows/) using the user's preferred scheduler (cron, launchd, T3 Code `schedule_task`, etc.).

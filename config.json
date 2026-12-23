@@ -4,10 +4,10 @@
     "name": "YourBrand",
     "domain": "example.com",
     "baseUrl": "https://example.com",
-    "monthlyPriceAnchor": "$19/mo",
+    "monthlyPriceAnchor": "$29/mo",
     "yearlyPricesToAvoidLeading": [
-      "$180/yr",
-      "$468/yr"
+      "$290/yr",
+      "$990/yr"
     ],
     "forbiddenUrls": [
       "https://example.com/api",
@@ -15,8 +15,8 @@
     ]
   },
   "northStar": {
-    "metric": "net_active_paying_users",
-    "label": "Net Active Paying Users",
+    "metric": "activated_trials",
+    "label": "Activated Trials",
     "goalWindowDays": 30,
     "targetDelta": 10
   },

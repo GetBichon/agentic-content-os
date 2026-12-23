@@ -28,9 +28,29 @@ def entry(bite=20, points=1, family="proof_number"):
                 subscores=pred, total_score=sum(pred.values()))
 
 
+def replay_config(cfg):
+    """Keep the brand's own policy. Fix only what the replays name, so any profile key or channel mix works."""
+    own = {}
+    for profile in cfg["allowlistedProfiles"]:
+        if fb.brand.matches_profile(cfg, profile):
+            own.setdefault(profile["platform"], profile)
+    if not own:
+        raise AssertionError("brand_policy.matches_profile rejects every allowlisted profile")
+    spare = next(iter(own.values()))
+    cfg["allowlistedProfiles"] = [
+        dict(own.get(platform, spare), key=key, platform=platform, paused=False)
+        for key, platform in (("threads_main", "threads"), ("ig_main", "instagram"))]
+    policy = cfg["feedback"]
+    policy.update(windowDays=28, postWindowDays=84, minTrials=3, minDays=2, minPostViews=20)
+    for table, key, needed in ((policy["formats"], "instagram", ["voiced_reel"]),
+                               (policy["presentation"], "workflow", ["demo", "steps"])):
+        table[key] = list(dict.fromkeys([*table.get(key, []), *needed]))
+    return cfg
+
+
 class CreativeReplay(unittest.TestCase):
     def setUp(self):
-        self.cfg = fb.config()
+        self.cfg = replay_config(fb.config())
         self.state = fb.load_state()
         self.state["circuitBreaker"] = {"status": "NORMAL"}
         self.state["policyConfig"]["exploreRatio"] = 0.3
