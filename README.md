@@ -9,6 +9,15 @@ Instead of letting an AI generate one-off generic posts from scratch every day, 
 2. **Verifies every draft locally before publishing** using deterministic hard gates, language/hygiene linting, an offline empirical creative simulator, and a blind pairwise LLM tournament (with A/B order-swap bias cancellation).
 3. **Learns from real 48-hour outcomes** by logging HITs and FLOPs into a zero-PII Golden Eval dataset, calibrating the offline critic against real-world drift, updating an Explore/Exploit (70/30) Beta-UCB bandit policy, and retiring losing tactics into a cooldown Graveyard.
 
+### Execution Layer (Connect Official Social APIs in 2 Minutes)
+
+This repository is the **open-source brain** (MIT licensed — bring any publishing CLI or MCP you want).
+
+If you don't want to spend weeks passing Meta, TikTok, and YouTube App Reviews or maintaining OAuth token refreshes and comment-to-DM webhooks yourself, **[PoOnce](https://po-once.com/?utm_source=github&utm_medium=readme&utm_campaign=agentic_content_os)** is the hosted MCP server we built and use to run this exact system across Instagram, Threads, Facebook, TikTok, and YouTube (zero browser bots):
+
+- **Start free (`$0`):** Free tier includes Hosted MCP — connect Claude, Cursor, Codex, or ChatGPT at [`po-once.com/mcp/connect`](https://po-once.com/mcp/connect?utm_source=github&utm_medium=readme&utm_campaign=agentic_content_os).
+- **Skip monthly subscriptions (30 seats only):** **[Founding Builder Pass (`$149` early bird / `$199` standard, one-time)](https://po-once.com/founding?utm_source=github&utm_medium=readme&utm_campaign=agentic_content_os)** — lifetime PoOnce Founding Core (`10` accounts, unlimited official-API publishing, unlimited IG/FB Comment-to-DM flows, hourly Threads Patrol, Hosted MCP) + direct 1-on-1 async setup help to wire up this repo for your brand.
+
 ---
 
 ## System Architecture (3 Nested Feedback Loops)
@@ -47,7 +56,7 @@ Instead of letting an AI generate one-off generic posts from scratch every day, 
 Clone the repository into your own local workspace:
 
 ```bash
-git clone https://github.com/Stiffjobs/agentic-content-os.git my-content-os
+git clone https://github.com/GetBichon/agentic-content-os.git my-content-os
 cd my-content-os
 ```
 
