@@ -1,6 +1,6 @@
 # Agent Operating Manual (`AGENTS.md`)
 
-Use this repository as the canonical starter. Shared releases are defined in [SYNC.md](./SYNC.md). Test changes to the common code, skill and workflows here. Keep account policies and live state inside their own workspaces. A desktop template mirror is a consumer. Make shared edits in the independent source repository.
+Use this repository as the canonical starter. Shared releases are defined in [SYNC.md](./SYNC.md). Test changes to the common code, skill and workflows here. Keep account policies and live state inside their own workspaces. Make shared edits in the independent source repository.
 
 
 > Read this file before executing any research, copywriting, design, verification, or publishing workflow in this repository. All brand-specific parameters live in [`config.json`](./config.json) and [`PLAYBOOK.md`](./PLAYBOOK.md).
